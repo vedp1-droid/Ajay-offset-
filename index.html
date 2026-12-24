@@ -554,14 +554,12 @@ if (session?.user) await syncProfile(session.user);
 /* Load the website's editable catalogue and location content from Supabase. */
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function loadSiteData() {
-  const [servicesResult, productsResult, locationsResult] = await Promise.all([
+  const [servicesResult, productsResult] = await Promise.all([
     supabase.from('services').select('name,description,items').eq('is_active', true).order('sort_order'),
-    supabase.from('packaging_products').select('name,category,description').eq('is_active', true).order('sort_order'),
-    supabase.from('locations').select('name,address,phone').eq('is_active', true).order('name')
+    supabase.from('packaging_products').select('name,category,description').eq('is_active', true).order('sort_order')
   ]);
   if (servicesResult.error) console.error('Services could not be loaded:', servicesResult.error.message);
   if (productsResult.error) console.error('Packaging products could not be loaded:', productsResult.error.message);
-  if (locationsResult.error) console.error('Locations could not be loaded:', locationsResult.error.message);
 
   const services = servicesResult.data || [];
   if (services.length) {
@@ -578,13 +576,7 @@ async function loadSiteData() {
     const names = [...services.map(s => s.name), ...products.map(p => p.name), 'Other'];
     category.innerHTML = '<option value="">Choose a category</option>' + [...new Set(names)].map(n => '<option>' + escapeHtml(n) + '</option>').join('');
   }
-  const locations = locationsResult.data || [];
-  if (locations.length) {
-    $id('contactLoc').innerHTML = locations.map((l, i) => {
-      return '<div class="loc"><h3>Location ' + (i + 1) + ' – ' + escapeHtml(l.name) + '</h3><div>' +
-        escapeHtml(l.address) + '</div>' + (l.phone ? '<div>' + escapeHtml(l.phone) + '</div>' : '') + '</div>';
-    }).join('');
-  }
+  // Locations come from SITE.locations above, so addresses are edited in code, not in the database.
 }
 loadSiteData();
 
