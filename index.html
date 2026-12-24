@@ -604,7 +604,8 @@ quoteForm.addEventListener('submit', async event => {
   submit.disabled = true;
   submit.textContent = 'Saving enquiry…';
   try {
-    let filePath = null;
+    let saved = true, filePath = null;
+    try { // a failed save must not block the WhatsApp enquiry
     if (file) {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
       filePath = 'public-submissions/' + crypto.randomUUID() + '-' + safeName;
@@ -619,13 +620,14 @@ quoteForm.addEventListener('submit', async event => {
     };
     const { error } = await supabase.from('enquiries').insert(payload);
     if (error) throw error;
+    } catch (e) { saved = false; console.error('Enquiry save failed:', e); }
     const labels = [['name','Name'],['company','Company'],['phone','Phone'],['email','Email'],['category','Product category'],['quantity','Quantity'],['size','Size'],['material','Material'],['finishing','Finishing'],['specs','Specifications'],['description','Project description']];
     const message = '*New quotation enquiry – Ajay Offset website*\n' + labels.filter(([key]) => value(key)).map(([key,label]) => label + ': ' + value(key)).join('\n') +
-      (file ? '\nReference design uploaded to enquiry record: ' + file.name : '');
+      (file ? (saved ? '\nReference design uploaded to enquiry record: ' : '\nReference design (attaching in chat): ') + file.name : '');
     $id('qWa').href = 'https://wa.me/919913979966?text=' + encodeURIComponent(message);
-    $id('qFileNote').textContent = file ? 'Your reference file was saved with the enquiry.' : '';
-    $id('qDone').querySelector('h3').textContent = 'Enquiry saved successfully';
-    $id('qDone').querySelector('p').firstChild.textContent = 'Your enquiry has been saved in Ajay Offset’s database. You can also send a WhatsApp copy to our team. ';
+    $id('qFileNote').textContent = file ? (saved ? 'Your reference file was saved with the enquiry.' : 'Please attach "' + file.name + '" in the WhatsApp chat.') : '';
+    $id('qDone').querySelector('h3').textContent = saved ? 'Enquiry saved successfully' : 'Your enquiry is ready';
+    $id('qDone').querySelector('p').firstChild.textContent = saved ? 'Your enquiry has been saved in Ajay Offset’s database. You can also send a WhatsApp copy to our team. ' : 'We could not save your enquiry online, so please send it to our team on WhatsApp. ';
     form.hidden = true;
     $id('qDone').hidden = false;
     $id('qDone').focus();
@@ -657,12 +659,13 @@ contactForm.addEventListener('submit', async event => {
   submit.disabled = true;
   submit.textContent = 'Saving message…';
   try {
-    const { error } = await supabase.from('contact_messages').insert({ name, phone, enquiry_type: type, message });
-    if (error) throw error;
+    let saved = true;
+    try { const { error } = await supabase.from('contact_messages').insert({ name, phone, enquiry_type: type, message }); if (error) throw error; }
+    catch (e) { saved = false; console.error('Contact message save failed:', e); }
     $id('cSend').href = 'https://wa.me/919913979966?text=' + encodeURIComponent('*Website message – ' + type + '*\nName: ' + name + '\nPhone: ' + phone + '\n' + message);
     $id('cSend').hidden = false;
-    errorBox.style.color = '#75e0a0';
-    errorBox.textContent = 'Message saved successfully. You can also send a WhatsApp copy.';
+    errorBox.style.color = saved ? '#75e0a0' : '#ffc400';
+    errorBox.textContent = saved ? 'Message saved successfully. You can also send a WhatsApp copy.' : 'We could not save your message online. Please send it on WhatsApp.';
     $id('cSend').focus();
   } catch (error) {
     console.error('Contact message save failed:', error);
