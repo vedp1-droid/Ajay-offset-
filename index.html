@@ -574,11 +574,21 @@ async function loadSiteData() {
     ).join('');
   }
   const products = productsResult.data || [];
-  if (services.length || products.length) {
-    const category = $id('q-cat');
-    const names = [...services.map(s => s.name), ...products.map(p => p.name), 'Other'];
-    category.innerHTML = '<option value="">Choose a category</option>' + [...new Set(names)].map(n => '<option>' + escapeHtml(n) + '</option>').join('');
-  }
+  // Always keep the quotation category list usable, even when the database is
+  // empty or temporarily unavailable. Preserve the categories populated by the
+  // static site script, then merge in any live database entries.
+  const category = $id('q-cat');
+  const fallbackNames = Array.from(category.options)
+    .map(option => option.value.trim())
+    .filter(Boolean);
+  const names = [
+    ...services.map(service => service.name),
+    ...products.map(product => product.name),
+    ...fallbackNames,
+    'Other'
+  ].filter(Boolean);
+  category.innerHTML = '<option value="">Choose a category</option>' +
+    [...new Set(names)].map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('');
   // Locations come from SITE.locations above, so addresses are edited in code, not in the database.
 }
 loadSiteData();
